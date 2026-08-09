@@ -1,0 +1,26 @@
+# Keep the build context (and image) lean.
+data/
+country-flags/.git
+country-flags/scripts
+country-flags/node_modules
+country-flags/README.md
+country-flags/package.json
+**/__pycache__
+**/*.pyc
+.git
+.claude
+.gitignore
+.DS_Store
+**/.DS_Store
+README.md
+dockerRun.sh
+gitPushUpdate.sh
+launch.json
+
+# Never let a secret reach the build context. A file copied into a layer stays
+# readable in that layer even if a later one deletes it.
+.env
+.env.*
+*.pem
+*.key
+**/*.log

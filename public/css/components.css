@@ -1,0 +1,709 @@
+/* ---------------------------------------------------------------------------
+   Components: chip, metrics, mastery bar, flag card, options, feedback,
+   buttons, bottom sheet, loader.
+   --------------------------------------------------------------------------- */
+
+/* --- Metrics --- */
+.metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(var(--blur));
+}
+.metric__icon {
+  font-size: 0.95em;
+  filter: grayscale(0.15);
+  transition: transform var(--dur-fast) var(--ease-back);
+}
+.metric--streak.is-hot .metric__icon {
+  animation: flame 0.6s var(--ease-back);
+}
+/* Readable in both themes: warm tint + accessible text colour (the old flat
+   yellow was unreadable, especially on light backgrounds). */
+.metric--streak.is-hot {
+  color: var(--streak-text);
+  background: var(--streak-bg);
+  border-color: var(--streak-border);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  backdrop-filter: blur(var(--blur));
+  transition: background var(--dur), transform var(--dur-fast);
+}
+.icon-btn:active {
+  transform: scale(0.92);
+}
+.icon-btn:hover {
+  background: var(--surface-2);
+}
+
+/* --- Mastery bar --- */
+.mastery__track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.mastery__fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--r-pill);
+  background: var(--accent-grad);
+  box-shadow: 0 0 16px var(--glow-a);
+  transition: width var(--dur-slow) var(--ease);
+}
+.mastery__label {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* --- Flag card ---
+   The card is a rounded frame whose height is driven by its contents: a fixed
+   3:2 flag box plus IDENTICAL padding on all four sides. Because the padding is
+   real CSS padding (not an inset on an absolutely-positioned child), every edge
+   gets exactly the same gap. max-width is tied to vh so the card's height stays
+   within budget on short screens without ever clipping. */
+.flag-card {
+  position: relative;
+  width: 100%;
+  max-width: 56vh;
+  flex: none;
+  padding: var(--flag-pad);
+  border-radius: var(--r-lg);
+  background: var(--flag-bg);
+  box-shadow: var(--shadow-flag);
+  overflow: hidden;
+  isolation: isolate;
+  margin-inline: auto;
+}
+.flag-card__img {
+  /* A background image (not <img>) so viewBox-only SVGs have no intrinsic-size
+     ambiguity. In flow with a locked 3:2 aspect-ratio, so the flag box is
+     IDENTICAL for every country; `background-size: 100% 100%` makes each flag
+     fill that box exactly, so all flags render at exactly the same size. */
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 100% 100%;
+  border-radius: 3px;
+  /* hairline edge so white-heavy flags don't merge into the white card */
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  transform: scale(1.02);
+  transition: opacity var(--dur) var(--ease), transform var(--dur-slow) var(--ease);
+}
+.flag-card__img.is-loaded {
+  opacity: 1;
+  transform: scale(1);
+}
+.flag-card__shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  opacity: 0.5;
+}
+.flag-card.is-loaded .flag-card__shimmer {
+  display: none;
+}
+/* Flag stays perfectly still on answer — no pulse, no movement. */
+
+/* --- Prompt --- */
+.prompt {
+  text-align: center;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* --- Option buttons --- */
+.option {
+  position: relative;
+  min-height: 3.1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  backdrop-filter: blur(var(--blur));
+  transition:
+    transform var(--dur-fast) var(--ease),
+    background var(--dur),
+    border-color var(--dur),
+    box-shadow var(--dur),
+    opacity var(--dur);
+  will-change: transform;
+  display: grid;
+  place-items: center;
+}
+.option:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+.option:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.option:disabled {
+  cursor: default;
+}
+.option__label {
+  display: block;
+}
+
+.option--correct {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--success-border), 0 8px 24px var(--success-bg);
+  animation: pop 0.45s var(--ease-back);
+}
+.option--correct::after {
+  content: '✓';
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--success);
+}
+.option--wrong {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  animation: shake 0.45s var(--ease);
+}
+.option--wrong::after {
+  content: '✕';
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--danger);
+}
+.option--dim {
+  opacity: 0.4;
+}
+
+/* --- Feedback / next --- */
+/* The feedback area ALWAYS occupies its space (message + button) so revealing
+   it after an answer never reflows the layout. It only fades in — nothing
+   moves. When inactive it's invisible AND non-interactive. */
+.feedback {
+  transition: opacity var(--dur) var(--ease);
+}
+.feedback:not(.is-active) {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.feedback.is-active {
+  visibility: visible;
+  opacity: 1;
+}
+.feedback__msg {
+  /* Fixed height + matching line-height so empty vs. filled are the exact same
+     size (no nudging the centered column) while keeping the text inline so
+     inter-word spaces are preserved. */
+  height: 1.7em;
+  line-height: 1.7em;
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.feedback__msg .ans {
+  color: var(--accent);
+}
+.feedback--correct .feedback__msg {
+  color: var(--success);
+}
+.feedback--wrong .feedback__msg {
+  color: var(--danger);
+}
+
+/* --- Buttons --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.85rem 1.2rem;
+  border-radius: var(--r-md);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  border: 1px solid transparent;
+  transition: transform var(--dur-fast), filter var(--dur), background var(--dur);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn--next {
+  background: var(--accent-grad);
+  color: #fff;
+  box-shadow: 0 10px 30px var(--glow-a);
+}
+.btn--next:hover {
+  filter: brightness(1.06);
+}
+.btn--ghost {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn--ghost:hover {
+  background: var(--surface-2);
+}
+.btn--danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger);
+}
+
+/* --- Bottom sheet --- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(10, 16, 34, 0.45);
+  backdrop-filter: blur(2px);
+  animation: fade-in var(--dur) var(--ease);
+}
+.sheet {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 50;
+  width: min(100%, var(--maxw));
+  transform: translate(-50%, 100%);
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: var(--shadow-lg);
+  padding: var(--sp-3) var(--sp-5) calc(env(safe-area-inset-bottom) + var(--sp-5));
+  transition: transform var(--dur-slow) var(--ease);
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+.sheet.is-open {
+  transform: translate(-50%, 0);
+}
+.sheet__handle {
+  width: 44px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: var(--border-strong);
+  margin: 0 auto var(--sp-4);
+}
+.sheet__section {
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+}
+.sheet__section:first-of-type {
+  border-top: none;
+}
+.sheet__title {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin-bottom: var(--sp-3);
+}
+.sheet__hint {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+  margin-bottom: var(--sp-3);
+}
+.sheet__actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.sheet__actions .btn {
+  flex: 1;
+}
+
+/* Stat grid */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-2);
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  text-align: center;
+}
+.stat__value {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.stat__label {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* Region list */
+.region-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.region {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  transition: background var(--dur), border-color var(--dur);
+}
+.region:hover {
+  background: var(--surface-2);
+}
+.region.is-active {
+  border-color: var(--accent);
+  background: var(--surface-strong);
+}
+.region__count {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.region.is-active .region__count {
+  color: var(--accent);
+}
+
+/* Share row */
+.share-row {
+  display: flex;
+  gap: var(--sp-2);
+}
+.share-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+}
+
+/* --- Slider (mastery threshold) --- */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.slider {
+  flex: 1;
+  min-width: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  outline-offset: 4px;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-grad);
+  border: 2px solid var(--bg-1);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.slider::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--bg-1);
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.slider-val {
+  min-width: 2.6rem;
+  text-align: center;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-md);
+}
+
+/* --- Segmented control (theme toggle) --- */
+.seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+}
+.seg__opt {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+  transition: background var(--dur), border-color var(--dur);
+}
+.seg__opt:hover {
+  background: var(--surface-2);
+}
+.seg__opt.is-active {
+  border-color: var(--accent);
+  background: var(--surface-strong);
+}
+
+.btn--full {
+  width: 100%;
+  margin-top: var(--sp-3);
+}
+
+/* --- Full-screen sub-page (streak history) --- */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  animation: screen-in var(--dur) var(--ease);
+}
+.screen__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: calc(env(safe-area-inset-top) + var(--sp-3)) var(--sp-4) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.screen__title {
+  font-size: var(--fs-lg);
+}
+.screen__body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--sp-4) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-6));
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* --- Streak history content --- */
+.hist-hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-5);
+}
+.hist-hero .stat__value {
+  font-size: clamp(1.8rem, 1.4rem + 2vw, 2.6rem);
+}
+
+.hist-section-title {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  margin: var(--sp-5) 0 var(--sp-3);
+}
+.hist-section-title:first-child {
+  margin-top: 0;
+}
+
+/* Bar chart of recent streak runs */
+.hist-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 160px;
+  /* extra headroom up top so the value labels above the tallest bar aren't clipped */
+  padding: 1.6rem var(--sp-3) var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow-x: auto;
+}
+.hist-bar {
+  flex: 1 0 14px;
+  min-width: 14px;
+  border-radius: 5px 5px 3px 3px;
+  background: var(--accent-grad);
+  position: relative;
+  min-height: 4px;
+  transition: filter var(--dur);
+}
+.hist-bar--best {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 16px var(--glow-a);
+}
+.hist-bar__val {
+  position: absolute;
+  top: -1.15rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* List of streak runs */
+.hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.hist-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 0.7rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+.hist-row__len {
+  font-weight: 800;
+  font-size: var(--fs-md);
+  font-variant-numeric: tabular-nums;
+  min-width: 2.6rem;
+}
+.hist-row__bar {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.hist-row__fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--accent-grad);
+}
+.hist-row__when {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+.hist-row--current {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.hist-empty {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  padding: var(--sp-6) var(--sp-4);
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-md);
+}
+
+/* --- Loader --- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-3);
+  background: var(--bg-0);
+  transition: opacity var(--dur-slow) var(--ease);
+}
+.loader.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.loader__globe {
+  font-size: 3.4rem;
+  animation: spin-globe 2.4s var(--ease) infinite;
+}
+.loader__text {
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  letter-spacing: 0.04em;
+}
+/* Startup failure message. A class rather than an inline style attribute:
+   the server sends style-src 'self', which blocks style="..." outright. */
+.loader__error {
+  text-align: center;
+  color: #fb7185;
+  padding: 2rem;
+}
+
+/* App fade-in once ready */
+.app {
+  transition: opacity var(--dur-slow) var(--ease);
+}
+.app[aria-busy='true'] {
+  opacity: 0;
+}

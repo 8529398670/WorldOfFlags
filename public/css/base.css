@@ -1,0 +1,57 @@
+/* Base page styling: background, typography, ambient glow. */
+
+body {
+  font-family:
+    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+  color: var(--text);
+  background: var(--bg-0);
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Ambient gradient + soft color glows behind everything. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(60% 45% at 15% 0%, var(--glow-a), transparent 60%),
+    radial-gradient(55% 45% at 100% 15%, var(--glow-b), transparent 55%),
+    linear-gradient(165deg, var(--bg-grad-a), var(--bg-grad-b));
+}
+
+body::after {
+  /* faint grain/vignette for depth */
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% -10%, transparent 55%, var(--vignette));
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+b,
+strong {
+  font-weight: 700;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

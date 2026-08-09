@@ -1,0 +1,82 @@
+/* App shell layout — mobile-first, centered column, safe-area aware. */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+  width: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--sp-2)) var(--sp-4)
+    calc(env(safe-area-inset-bottom) + var(--sp-2));
+  gap: var(--sp-2);
+}
+
+/* --- Top bar --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* Push the menu button to the far right. */
+.topbar .icon-btn {
+  margin-left: auto;
+}
+
+/* --- Mastery bar --- */
+.mastery {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+/* --- Main stage --- */
+.stage {
+  flex: 1;
+  min-height: 0; /* allow children (the flag) to shrink instead of overflowing */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(var(--sp-3), 2vh, var(--sp-5));
+  padding: 0;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+  min-height: 2.6rem;
+}
+
+/* --- Desktop / larger screens --- */
+@media (min-width: 640px) {
+  .app {
+    padding-top: calc(env(safe-area-inset-top) + var(--sp-5));
+    gap: var(--sp-4);
+  }
+  .stage {
+    gap: var(--sp-6);
+  }
+}
+
+/* Tall desktop: let the flag breathe a bit more, keep it centered. */
+@media (min-width: 640px) and (min-height: 720px) {
+  .app {
+    justify-content: flex-start;
+  }
+}

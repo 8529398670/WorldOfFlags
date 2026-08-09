@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+    />
+    <meta name="theme-color" content="#eef1f8" />
+    <!-- Apply the saved theme before first paint so there's no flash. -->
+    <script>
+      (function () {
+        try {
+          if (localStorage.getItem('worldflags:theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', '#0a0e1a');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="description" content="Learn every country's flag — an adaptive, mobile-first flag trainer." />
+    <title>WorldFlags — Flag Trainer</title>
+
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <link rel="stylesheet" href="/css/reset.css" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/components.css" />
+    <link rel="stylesheet" href="/css/animations.css" />
+  </head>
+  <body>
+    <div id="app" class="app" aria-busy="true">
+      <!-- Top bar -->
+      <header class="topbar">
+        <div class="metrics" id="metrics">
+          <div class="metric metric--streak" id="metricStreak" title="Current streak">
+            <span class="metric__icon">🔥</span>
+            <span class="metric__value" id="streakValue">0</span>
+          </div>
+          <div class="metric" id="metricAccuracy" title="Accuracy">
+            <span class="metric__value" id="accuracyValue">0%</span>
+          </div>
+        </div>
+
+        <button class="icon-btn" id="menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              d="M4 7h16M4 12h16M4 17h16"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Mastery progress bar -->
+      <div class="mastery" id="mastery" title="Flags mastered">
+        <div class="mastery__track">
+          <div class="mastery__fill" id="masteryFill"></div>
+        </div>
+        <div class="mastery__label" id="masteryLabel">0 / 0 mastered</div>
+      </div>
+
+      <!-- Main quiz stage -->
+      <main class="stage" id="stage">
+        <section class="flag-card" id="flagCard">
+          <div class="flag-card__shimmer" id="flagShimmer"></div>
+          <div class="flag-card__img" id="flagImg" role="img" aria-label="Flag to identify"></div>
+        </section>
+
+        <p class="prompt" id="prompt">Which country is this?</p>
+
+        <div class="options" id="options" role="group" aria-label="Answer options"></div>
+
+        <div class="feedback" id="feedback">
+          <div class="feedback__msg" id="feedbackMsg"></div>
+          <button class="btn btn--next" id="nextBtn">
+            <span class="btn__label" id="nextLabel">Next</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M5 12h14M13 6l6 6-6 6"
+              />
+            </svg>
+          </button>
+        </div>
+      </main>
+
+      <!-- Bottom sheet: settings / share / stats -->
+      <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+      <aside class="sheet" id="sheet" aria-hidden="true">
+        <div class="sheet__handle"></div>
+
+        <div class="sheet__section">
+          <h2 class="sheet__title">Your progress</h2>
+          <div class="stat-grid" id="statGrid"></div>
+          <button class="btn btn--ghost btn--full" id="historyBtn">
+            📈 Streak history
+          </button>
+        </div>
+
+        <div class="sheet__section">
+          <h2 class="sheet__title">Game mode</h2>
+          <p class="sheet__hint">
+            Identify the flag or name the capital — for world countries or US
+            states. Each mode tracks its own mastery (shown as mastered / total).
+          </p>
+          <div class="region-list" id="modeToggle" role="group" aria-label="Game mode"></div>
+        </div>
+
+        <div class="sheet__section">
+          <h2 class="sheet__title">Mastery</h2>
+          <p class="sheet__hint">
+            Correct answers needed before a flag counts as mastered.
+          </p>
+          <div class="slider-row">
+            <input
+              class="slider"
+              type="range"
+              id="masterySlider"
+              min="1"
+              max="10"
+              step="1"
+              value="3"
+              aria-label="Correct answers needed to master a flag"
+            />
+            <output class="slider-val" id="masteryVal">3</output>
+          </div>
+        </div>
+
+        <div class="sheet__section">
+          <h2 class="sheet__title">Appearance</h2>
+          <div class="seg" id="themeToggle" role="group" aria-label="Theme">
+            <button class="seg__opt" data-theme-opt="light">☀️ Light</button>
+            <button class="seg__opt" data-theme-opt="dark">🌙 Dark</button>
+          </div>
+        </div>
+
+        <div class="sheet__section" id="regionSection">
+          <h2 class="sheet__title">Region</h2>
+          <div class="region-list" id="regionList"></div>
+        </div>
+
+        <div class="sheet__section">
+          <h2 class="sheet__title">Session</h2>
+          <p class="sheet__hint">
+            This is remembered on this device, so you'll reopen right here.
+            Bookmark or share the link to keep your progress anywhere.
+          </p>
+          <div class="share-row">
+            <input class="share-input" id="shareInput" readonly />
+            <button class="btn btn--ghost" id="shareCopyBtn">Copy</button>
+          </div>
+          <div class="sheet__actions">
+            <button class="btn btn--ghost" id="newGameBtn">New session</button>
+            <button class="btn btn--danger" id="resetBtn">Reset progress</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Streak history screen -->
+      <section class="screen" id="historyScreen" hidden aria-label="Streak history">
+        <header class="screen__bar">
+          <button class="icon-btn" id="historyBackBtn" aria-label="Back">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M19 12H5M11 18l-6-6 6-6"
+              />
+            </svg>
+          </button>
+          <h1 class="screen__title">Streak history</h1>
+        </header>
+        <div class="screen__body" id="historyBody"></div>
+      </section>
+
+      <!-- Loading overlay -->
+      <div class="loader" id="loader">
+        <div class="loader__globe">🌍</div>
+        <div class="loader__text">Loading flags…</div>
+      </div>
+    </div>
+
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>
