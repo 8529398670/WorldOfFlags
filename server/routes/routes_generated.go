@@ -358,6 +358,14 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Feature: "sessions",
 		Errors: []int{ 400 , 401 , 403 , 404 },
 	} , handlers.revokeUserSession , handlers.Guard.RequireAdmin )
+	apidoc.Mount( app , "POST" , "/api/admin/users/{user_id}/theme" , apidoc.Op{
+		Summary: "Give an account a theme",
+		Description: "Put one theme (the Theme schema) on another account and make it the one it uses. It starts from the list the account sees now (its own, else the defaults, else the built-in ones), replaces the theme with the same id or adds it at the end (at most 40), and saves that as the account's own list. Only the owner does this to an admin, and nobody to the owner.",
+		Tag: "Admin",
+		Role: apidoc.Admin,
+		Feature: "appearance",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.setUserTheme , handlers.Guard.RequireAdmin )
 	apidoc.MountStream( app , "GET" , "/api/api.json" , apidoc.Op{
 		Summary: "This document",
 		Tag: "Monitoring",
@@ -749,7 +757,7 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 	} , handlers.getPortal , handlers.featureGuards()[ "api_keys" ] , handlers.Guard.RequireOwner )
 	apidoc.Mount( app , "POST" , "/api/owner/portal/connect" , apidoc.Op{
 		Summary: "Connect ProjectPortal",
-		Description: "Makes the service account named name (ProjectPortal when left out) if there is none, and one admin key for it, lasting days (1-365), that may make keys for other accounts and never makes sign-in links. Answers with the key and its credential, shown only now: paste it into ProjectPortal as this app's admin key.",
+		Description: "Makes the service account named name (ProjectPortal when left out) if there is none, and one admin key for it, lasting days (1-365), that may make keys for other accounts and never makes sign-in links for other admins. owner_sign_in true also lets it sign you, the owner, in. Answers with the key and its credential, shown only now: paste it into ProjectPortal as this app's admin key.",
 		Tag: "Owner",
 		Access: apidoc.SessionOnly,
 		Role: apidoc.Owner,
@@ -766,6 +774,15 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Feature: "api_keys",
 		Errors: []int{ 400 , 403 , 404 },
 	} , handlers.disconnectPortal , handlers.featureGuards()[ "api_keys" ] , handlers.Guard.RequireOwner )
+	apidoc.Mount( app , "POST" , "/api/owner/portal/owner-sign-in" , apidoc.Op{
+		Summary: "Let ProjectPortal sign you in",
+		Description: "on true lets the service account user_id make one-time, 15-minute login links for you, the owner, so Join and Open in ProjectPortal sign you in as yourself. on false stops it. Links it already made still work until used or expired; Disconnect voids them.",
+		Tag: "Owner",
+		Access: apidoc.SessionOnly,
+		Role: apidoc.Owner,
+		Feature: "api_keys",
+		Errors: []int{ 400 , 403 , 404 },
+	} , handlers.setPortalOwnerSignIn , handlers.featureGuards()[ "api_keys" ] , handlers.Guard.RequireOwner )
 	apidoc.Mount( app , "GET" , "/api/owner/settings" , apidoc.Op{
 		Summary: "config.yaml, as a form",
 		Tag: "Owner",
@@ -782,6 +799,16 @@ func ( handlers *Handlers ) mountDeclared( app *fiber.App ) {
 		Feature: "settings",
 		Errors: []int{ 400 , 403 , 404 , 409 },
 	} , handlers.saveSettings , handlers.Guard.RequireOwner )
+	apidoc.Mount( app , "POST" , "/api/portal/owner-login-link" , apidoc.Op{
+		Summary: "A login link for the owner, for ProjectPortal",
+		Description: "Only a service account's key, and only once the owner switched on \"Sign me in from ProjectPortal\" for that account (403 otherwise). Answers a login link for the owner that works once, for 15 minutes, and user_id, the owner's id here. Two-factor sign-in still asks for a code.",
+		Tag: "Owner",
+		Access: apidoc.KeyOnly,
+		Role: apidoc.Admin,
+		Feature: "api_keys",
+		MCPHTTP: "ProjectPortal's own call: a way in as the owner is never an agent's tool.",
+		Errors: []int{ 400 , 401 , 403 , 404 },
+	} , handlers.portalOwnerLoginLink , handlers.featureGuards()[ "api_keys" ] , handlers.Guard.RequireAPIKey , handlers.Guard.RequireAdmin )
 	apidoc.Mount( app , "GET" , "/api/progress" , apidoc.Op{
 		Summary: "Your game progress",
 		Description: "Your WorldFlags progress: game settings (mode, region, mastery), overall stats, a mastery record per flag for each game mode, and your finished streaks. A fresh game if you have not played yet.",
@@ -1064,6 +1091,12 @@ func ( handlers *Handlers ) registerDeclaredTools( server *mcp.Server ) {
 		Description: "Runs admin_set_user_role once per item: items holds each call's arguments, shared the arguments they have in common (an item's own win). In order; one failing does not stop the rest, and the reply says how each went. At most 100 items.",
 		AdminOnly: true,
 	} ) )
+	server.Register( mcp.ForRoute( "POST /api/admin/users/{user_id}/theme" , handlers.setUserTheme , mcp.Tool{
+		Name: "admin_set_user_theme",
+		Title: "Give an account a theme (admin)",
+		Description: "Put one theme (the Theme schema) on another account and make it the one it uses. It starts from the list the account sees now (its own, else the defaults, else the built-in ones), replaces the theme with the same id or adds it at the end (at most 40), and saves that as the account's own list. Only the owner does this to an admin, and nobody to the owner.",
+		AdminOnly: true,
+	} , nil ) )
 	server.Register( mcp.ForRoute( "POST /api/admin/invite-links/{link_id}/switch-on" , handlers.switchOnInviteLink , mcp.Tool{
 		Name: "admin_switch_on_invite_link",
 		Title: "Switch an invite link back on (admin)",

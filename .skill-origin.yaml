@@ -1,11 +1,11 @@
 # Written by the skill that scaffolded this app; `webserver-upgrade` reads and
 # updates it. Commit it: it is how an update knows where this app started.
 skill: go-webserver
-commit: 13377794684472d1495e0062b5ffd90f807616bd
+commit: bdc6937c460d388dac30ddfbba4cabd09688c61b
 project_name: "WorldFlags"
 slug: worldflags
 module_path: worldflags
 port: 9361
 features: [api_keys, mcp, invite_links, two_factor]
+tests: true
 pruned: [backups, files, metrics, passwords, webhooks]
-tests: false
