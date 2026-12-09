@@ -11,3 +11,7 @@ picture inside the maskable safe zone. To make the files in static/ again:
     rsvg-convert -w 512 -h 512 misc/icon/icon-maskable.svg -o static/icon-maskable-512.png
     for n in 16 32 48; do rsvg-convert -w $n -h $n misc/icon/icon.svg -o /tmp/f$n.png; done
     magick /tmp/f16.png /tmp/f32.png /tmp/f48.png static/favicon.ico
+
+The globe is the 1f30e emoji from Twemoji (https://github.com/jdecked/twemoji),
+Copyright 2019 Twitter, Inc and other contributors, licensed under CC-BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
