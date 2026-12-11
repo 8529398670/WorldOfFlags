@@ -3,6 +3,7 @@ package routes
 import (
 	json "encoding/json"
 	io "io"
+	os "os"
 	http "net/http"
 	filepath "path/filepath"
 	strings "strings"
@@ -15,10 +16,19 @@ import (
 	config "worldflags/server/config"
 	db "worldflags/server/db"
 	encryption "worldflags/server/encryption"
+	instances "worldflags/server/instances"
 	models "worldflags/server/models"
 	security "worldflags/server/security"
 	static "worldflags/server/static"
 )
+
+// TestMain runs this package's tests with a cheap bcrypt: they redeem
+// hundreds of login links, and at the real cost that alone takes minutes.
+// encryption's own tests keep the real cost.
+func TestMain( m *testing.M ) {
+	encryption.UseCheapBcryptForTests()
+	os.Exit( m.Run() )
+}
 
 // What the tests in this package share: an app wired through the real routes,
 // and a browser to drive it with. Anything one feature's tests alone use stays
@@ -31,6 +41,26 @@ type authFixture struct {
 	owner *models.User
 	alice *models.User
 	handlers *Handlers
+}
+
+// testInstance opens a server for a test the way main.go does: control.db and
+// one instance, whose database is store and whose owner seat is owner.
+// AppDir is the test's own folder when cfg does not name one.
+func testInstance( t *testing.T , cfg *config.Config ) ( manager *instances.Manager , store *db.Store , owner *models.User ) {
+	t.Helper()
+	if cfg.AppDir == "" { cfg.AppDir = filepath.Dir( cfg.DatabasePath ) }
+	manager , err := instances.Open( cfg )
+	if err != nil { t.Fatal( err ) }
+	t.Cleanup( func() { manager.Close() } )
+	instance , err := manager.Create( "Test" )
+	if err != nil { t.Fatal( err ) }
+	store , release , err := manager.Acquire( instance.IID )
+	if err != nil { t.Fatal( err ) }
+	t.Cleanup( release )
+	owner_id , err := models.OwnerID( store )
+	if err != nil { t.Fatal( err ) }
+	if owner , err = models.GetUser( store , owner_id ); err != nil { t.Fatal( err ) }
+	return
 }
 
 // browser is one cookie jar.
@@ -51,16 +81,12 @@ func newAuthFixture( t *testing.T ) ( fixture *authFixture ) {
 		InviteLinksEnabled: true,
 		SessionTTL:       time.Hour,
 	}
-	store , err := db.Open( cfg )
-	if err != nil { t.Fatal( err ) }
-	t.Cleanup( func() { store.Close() } )
-	owner , _ := models.CreateUser( store , "Owner" , models.RoleAdmin )
-	if _ , err = models.EnsureOwner( store ); err != nil { t.Fatal( err ) }
+	manager , store , owner := testInstance( t , cfg )
 	alice , _ := models.CreateUser( store , "Alice" , models.RoleUser )
 
 	static_server , _ := static.New( fstest.MapFS{ "index.html": { Data: []byte( "index" ) } } )
 	settings := config.NewStaticHolder( cfg )
-	handlers := New( store , settings , security.New( store , settings ) , nil , static_server , "test" )
+	handlers := New( manager , settings , security.New( manager , settings ) , nil , static_server , "test" )
 	app := fiber.New()
 	app.Use( checkReplies( t ) )
 	handlers.Register( app )

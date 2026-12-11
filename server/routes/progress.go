@@ -32,7 +32,7 @@ type progressReply struct {
 // )
 func ( handlers *Handlers ) getProgress( c fiber.Ctx , in *apidoc.None ) ( reply *progressReply , err error ) {
 	actor := security.ActorFrom( c )
-	progress , err := models.GetProgress( handlers.Store , actor.User.ID )
+	progress , err := models.GetProgress( handlers.store( c ) , actor.User.ID )
 	if err != nil { return }
 	reply = &progressReply{ Progress: progress }
 	return
@@ -56,7 +56,7 @@ func ( handlers *Handlers ) saveProgress( c fiber.Ctx , in *progressRequest ) ( 
 		return
 	}
 	actor := security.ActorFrom( c )
-	progress , err := models.SaveProgress( handlers.Store , actor.User.ID , in.Progress )
+	progress , err := models.SaveProgress( handlers.store( c ) , actor.User.ID , in.Progress )
 	if err != nil { return }
 	reply = &progressReply{ Progress: progress }
 	return
@@ -74,7 +74,7 @@ func ( handlers *Handlers ) saveProgress( c fiber.Ctx , in *progressRequest ) ( 
 // )
 func ( handlers *Handlers ) resetProgress( c fiber.Ctx , in *apidoc.None ) ( reply *progressReply , err error ) {
 	actor := security.ActorFrom( c )
-	progress , err := models.ResetProgress( handlers.Store , actor.User.ID )
+	progress , err := models.ResetProgress( handlers.store( c ) , actor.User.ID )
 	if err != nil { return }
 	handlers.audit( c , logs.KindAuth , "reset own game progress" , fiber.Map{} )
 	reply = &progressReply{ Progress: progress }
