@@ -9,8 +9,12 @@ import { UI } from './ui.js';
 import { renderHistory } from './history.js';
 import { resetProgress, saveProgress } from './api.js';
 
-async function start() {
+async function start(me) {
   const state = new GameState();
+  // Viewing (a view link, or any viewer): show the stats and history, but never
+  // ask a question, record an answer or change a setting.
+  const viewOnly = Boolean(me?.viewing) || me?.role === 'viewer';
+  state.readOnly = viewOnly;
   const historyBody = document.getElementById('historyBody');
 
   function refreshSheet() {
@@ -24,6 +28,7 @@ async function start() {
   // A settings change, undoable with Ctrl+Z (template's Undo). The game
   // itself — answering — is not: undoing answers would be cheating.
   function change(labelKey, merge, apply, before) {
+    if (viewOnly) return;
     Undo.run({
       label: I18n.get(labelKey),
       merge,
@@ -65,6 +70,7 @@ async function start() {
     // Start over, from the sheet. Undo puts the whole record back, so it
     // needs no confirm (the toast's Undo button is the way back).
     async onReset() {
+      if (viewOnly) return;
       const before = structuredClone(state.data);
       await Undo.run({
         label: I18n.get('undo.game_reset'),
@@ -85,6 +91,7 @@ async function start() {
   };
 
   function nextQuestion() {
+    if (viewOnly) return;
     const q = pickQuestion(state.progress, state.mode, state.region, state.lastCode);
     UI.renderQuestion(q, state.mode, (chosen) => {
       const correct = chosen.code === q.answer.code;
@@ -101,6 +108,7 @@ async function start() {
   await state.init();
 
   UI.showGame();
+  if (viewOnly) document.getElementById('viewNote').hidden = false;
   nextQuestion();
 
   // The history screen draws itself each time it is opened.

@@ -11,9 +11,12 @@ export class GameState {
     this.data = null;
     this.dirty = false; // changed since the last save reached the server
     this.lastCode = null;
+    // A viewer (view link or viewer role) only looks: nothing is ever saved.
+    this.readOnly = false;
     this._subs = new Set();
     const flush = debounce(() => this._flush(), CONFIG.saveDebounce);
     this._save = () => {
+      if (this.readOnly) return;
       this.dirty = true;
       flush();
     };
@@ -148,6 +151,7 @@ export class GameState {
   }
 
   async _flush() {
+    if (this.readOnly) return;
     this.dirty = false;
     try {
       const saved = await saveProgress(this.data);
@@ -161,7 +165,7 @@ export class GameState {
 
   // Save now, as the tab closes, if anything is still waiting to be saved.
   flushNow() {
-    if (this.dirty) saveProgressOnLeave(this.data);
+    if (this.dirty && !this.readOnly) saveProgressOnLeave(this.data);
     this.dirty = false;
   }
 }

@@ -190,6 +190,7 @@ export const UI = {
         {
           class: 'option',
           type: 'button',
+          'data-write': '',
           'data-code': c.code,
           'aria-label': optLabel,
         },

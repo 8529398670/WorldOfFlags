@@ -63,6 +63,7 @@ func revokeAllCredentials( store *db.Store , user_id uint64 , allow_owner bool ,
 		if tx_err = mayActOnTx( tx , actor_id , user ); tx_err != nil { return }
 		if revoked.Sessions , tx_err = destroySessionsForUser( tx , user_id ); tx_err != nil { return }
 		if revoked.LoginLinks , tx_err = deletePendingLoginTokens( tx , user_id ); tx_err != nil { return }
+		if _ , tx_err = revokeViewLinksForUserTx( tx , user_id ); tx_err != nil { return }
 		if tx_err = deleteChallengesForUser( tx , user_id ); tx_err != nil { return }
 
 		live := []*APIKey{}
@@ -129,6 +130,8 @@ func DeleteUser( store *db.Store , user_id uint64 , actor_id uint64 ) ( removed 
 		if removed.LoginLinks , tx_err = deleteLoginTokensForUser( tx , user_id ); tx_err != nil { return }
 		// A player's game progress goes with their account.
 		if tx_err = deleteProgressTx( tx , user_id ); tx_err != nil { return }
+		if tx_err = deleteViewLinksForUserTx( tx , user_id ); tx_err != nil { return }
+		if tx_err = deleteMirrorsForUserTx( tx , user_id ); tx_err != nil { return }
 		if tx_err = deleteChallengesForUser( tx , user_id ); tx_err != nil { return }
 		// Before the key rows go: voidWhatKeysMadeTx finds the keys by
 		// account, and what they made in other accounts ends with them (S22).
