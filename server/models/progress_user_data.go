@@ -14,12 +14,13 @@ import (
 // mirror.go). It is one record per account, keyed by user id, with no id or
 // name of its own, so it has its own Copy and Mirror instead of
 // RegisterUserDataRecords. Nothing else in WorldFlags belongs to one person
-// or is shared between people.
+// or is shared between people. It moves with its owner in a transfer or a
+// move (Export, Import, Left).
 
 const progressPart = "progress"
 
 func init() {
-	RegisterUserData( UserData{ Name: progressPart , Copy: copyProgress , Mirror: progressMirror{} } )
+	RegisterUserData( UserData{ Name: progressPart , Copy: copyProgress , Mirror: progressMirror{} , Export: exportProgress , Import: importProgress , Left: leftProgress } )
 }
 
 // readProgressTx is the account's stored progress, or nil when it has none.
@@ -80,6 +81,13 @@ func mergeProgress( target *Progress , source *Progress ) ( result *Progress ) {
 func copyProgress( tx *db.Tx , from *User , to *User , ids *IDMap , options CopyOptions ) ( report PartReport , err error ) {
 	source , err := readProgressTx( tx , from.ID )
 	if err != nil || source == nil { return }
+	report , err = placeProgress( tx , to , source , options )
+	return
+}
+
+// placeProgress puts source into to's progress by the clash mode, the way
+// a copy does and an import shares.
+func placeProgress( tx *db.Tx , to *User , source *Progress , options CopyOptions ) ( report PartReport , err error ) {
 	if progressIsEmpty( source ) { return }
 	target , err := readProgressTx( tx , to.ID )
 	if err != nil { return }
@@ -96,6 +104,44 @@ func copyProgress( tx *db.Tx , from *User , to *User , ids *IDMap , options Copy
 		report.Skipped++
 		report.Clash( "progress" )
 	}
+	return
+}
+
+// exportProgress writes the account's progress, one record, when it has
+// played. Progress belongs to one person alone, so it moves with them.
+func exportProgress( tx *db.Tx , user *User , out *PartWriter ) ( err error ) {
+	progress , err := readProgressTx( tx , user.ID )
+	if err != nil || progressIsEmpty( progress ) { return }
+	err = out.Write( progress )
+	return
+}
+
+// importProgress reads the record back and places it as a copy does: a
+// target that has not played takes it, one that has keeps its own under
+// skip and suffix and combines the two under merge. The record is rebuilt
+// the way a save is, keeping the source's own times; a bundle with more
+// than one record is not one this app wrote.
+func importProgress( tx *db.Tx , user *User , in *PartReader , ids *IDMap , options CopyOptions ) ( report PartReport , err error ) {
+	incoming := &Progress{}
+	if in.Next( incoming ) == false { return }
+	extra := &Progress{}
+	if in.Next( extra ) {
+		err = BadBundle( "progress: more than one record" )
+		return
+	}
+	if in.Err() != nil { return }
+	clean := SanitizeProgress( incoming , nil )
+	clean.CreatedAt , clean.UpdatedAt = incoming.CreatedAt , incoming.UpdatedAt
+	if clean.CreatedAt <= 0 { clean.CreatedAt = nowMillis() }
+	if clean.UpdatedAt <= 0 { clean.UpdatedAt = clean.CreatedAt }
+	report , err = placeProgress( tx , user , clean , options )
+	return
+}
+
+// leftProgress removes the account's progress at the source once it has
+// moved away (AUTH-89).
+func leftProgress( tx *db.Tx , user *User ) ( err error ) {
+	err = deleteProgressTx( tx , user.ID )
 	return
 }
 

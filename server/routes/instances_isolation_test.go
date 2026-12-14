@@ -87,6 +87,7 @@ func newWalkFixture( t *testing.T ) ( walk *walkFixture ) {
 		SecretKey:        strings.Repeat( "ab" , 32 ),
 		CookieName:       "session",
 		APIKeysEnabled:   true,
+		PortalEnabled:    true,
 		MCPEnabled:       true,
 		TwoFactorEnabled: true,
 		InviteLinksEnabled: true,
